@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Дурак Онлайн — Свои</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: radial-gradient(circle at center, #527996 0%, #37566e 100%); color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  
+  .screen { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px; }
+  .active { display: flex; }
+  .panel { background: rgba(20, 35, 48, 0.85); padding: 25px; border-radius: 20px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+  input { width: 100%; padding: 14px; margin: 8px 0; border-radius: 12px; border: 2px solid #5c829e; background: #223645; color: #fff; font-size: 16px; outline: none; }
+  .btn { width: 100%; padding: 15px; margin: 8px 0; border-radius: 12px; border: none; font-size: 17px; font-weight: bold; cursor: pointer; transition: 0.1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-yellow { background: #F1C40F; color: #1a1a1a; }
+  .btn-blue { background: #3498DB; color: #fff; }
+
+  #game { padding: 0; justify-content: space-between; position: relative; }
+  .top-hud { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(0,0,0,0.25); font-size: 14px; }
+  .score-badge { background: rgba(0,0,0,0.45); padding: 6px 12px; border-radius: 20px; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); }
+
+  .opponents-row { display: flex; justify-content: space-around; width: 100%; padding: 6px 10px; }
+  .opp-box { display: flex; flex-direction: column; align-items: center; position: relative; }
+  .avatar { width: 52px; height: 52px; border-radius: 12px; background: #2c3e50; border: 3px solid #95a5a6; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; position: relative; z-index: 2; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+  .avatar.defending { border-color: #e74c3c; box-shadow: 0 0 12px #e74c3c; }
+  .opp-name { background: rgba(0,0,0,0.65); font-size: 11px; padding: 2px 8px; border-radius: 8px; margin-top: -8px; z-index: 3; max-width: 75px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opp-cards-badge { position: absolute; top: -5px; right: -8px; background: #fff; color: #000; font-size: 11px; font-weight: bold; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 4; box-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+  .mini-fan { display: flex; margin-top: -12px; z-index: 1; }
+  .mini-card { width: 14px; height: 22px; background: repeating-linear-gradient(45deg, #27ae60, #27ae60 3px, #fff 3px, #fff 5px); border: 1px solid #1e8449; border-radius: 3px; margin-left: -6px; }
+
+  .center-zone { flex: 1; width: 100%; display: flex; align-items: center; justify-content: space-between; position: relative; padding: 0 8px; }
+  .deck-zone { position: relative; width: 65px; height: 100px; display: flex; align-items: center; }
+  .deck-back { width: 54px; height: 78px; background: repeating-linear-gradient(45deg, #27ae60, #27ae60 4px, #ecf0f1 4px, #ecf0f1 7px); border: 2px solid #fff; border-radius: 7px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; box-shadow: -3px 3px 6px rgba(0,0,0,0.4); }
+  .deck-count { background: rgba(0,0,0,0.75); color: #fff; font-weight: bold; font-size: 15px; padding: 2px 7px; border-radius: 10px; }
+  .trump-card { position: absolute; left: 22px; transform: rotate(90deg); z-index: 1; }
+  .trump-suit-only { font-size: 38px; opacity: 0.7; margin-left: 10px; }
+
+  .table-cards { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; padding: 10px; z-index: 5; }
+  .pair { position: relative; width: 68px; height: 98px; }
+  
+  .bito-zone { width: 45px; height: 90px; position: relative; }
+  .bito-card { position: absolute; right: -15px; width: 52px; height: 76px; background: repeating-linear-gradient(-45deg, #27ae60, #27ae60 4px, #ecf0f1 4px, #ecf0f1 7px); border: 2px solid #fff; border-radius: 7px; box-shadow: -2px 2px 5px rgba(0,0,0,0.3); }
+
+  .card { width: 68px; height: 98px; background: #fff; color: #1a1a1a; border-radius: 8px; padding: 5px 6px; display: flex; flex-direction: column; justify-content: space-between; font-weight: 800; box-shadow: 0 4px 10px rgba(0,0,0,0.35); border: 1px solid #dcdcdc; position: relative; }
+  .card.red { color: #d63031; }
+  .card.can-undo { cursor: pointer; box-shadow: 0 0 10px #f1c40f; border: 2px solid #f1c40f; }
+  .card-corner { display: flex; flex-direction: column; align-items: center; line-height: 1; font-size: 17px; width: 18px; }
+  .card-corner span { font-size: 15px; }
+  .card-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 32px; opacity: 0.9; }
+  .defend-card { position: absolute; top: 16px; left: 14px; transform: rotate(6deg); z-index: 2; }
+
+  .my-hand-wrap { width: 100%; display: flex; justify-content: center; align-items: flex-end; height: 115px; padding: 0 10px; margin-bottom: -12px; z-index: 10; }
+  .hand-card { margin-left: -18px; transition: transform 0.15s; cursor: pointer; }
+  .hand-card:first-child { margin-left: 0; }
+  .hand-card:active { transform: translateY(-18px); }
+
+  .bottom-bar { width: 100%; background: #f5f6fa; height: 68px; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; z-index: 20; box-shadow: 0 -3px 10px rgba(0,0,0,0.25); }
+  .action-btn { width: 145px; height: 50px; border-radius: 10px; border: 2px solid #dcdde1; background: #fff; font-size: 21px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+  .action-btn.take { color: #e84118; }
+  .action-btn.bito { color: #2ecc71; border-color: #2ecc71; }
+  .action-btn:disabled { opacity: 0.35; cursor: default; }
+
+  .my-profile { display: flex; align-items: center; gap: 8px; }
+  .my-avatar { width: 48px; height: 48px; border-radius: 10px; background: #2c3e50; border: 3px solid #2ecc71; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; position: relative; }
+  .my-avatar.defending { border-color: #e84118; }
+  .status-pill { color: #2f3640; font-size: 13px; font-weight: bold; max-width: 120px; text-align: right; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .overlay.show { display: flex; }
+  .score-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 16px; }
+  .score-table td, .score-table th { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.15); text-align: left; }
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen active">
+  <div class="panel">
+    <h2 style="margin-top:0;">Дурак Переводной</h2>
+    <input id="nameInput" placeholder="Твой ник" maxlength="10">
+    <button class="btn btn-yellow" onclick="createRoom()">Создать стол</button>
+    <div style="margin: 10px 0; opacity: 0.6;">— или —</div>
+    <input id="codeInput" placeholder="Код стола (4 цифры)" type="number">
+    <button class="btn btn-blue" onclick="joinRoom()">Войти по коду</button>
+  </div>
+</div>
+
+<div id="lobby" class="screen">
+  <div class="panel">
+    <div style="opacity:0.8;">Код стола для друзей:</div>
+    <h1 id="roomCodeDisplay" style="color:#F1C40F; font-size: 42px; margin: 5px 0;"></h1>
+    <div id="playersList" style="margin: 15px 0; font-size: 18px; line-height: 1.6;"></div>
+    <button id="addBotBtn" class="btn btn-blue" onclick="addBot()" style="display:none;">+ Добавить бота</button>
+    <button id="startBtn" class="btn btn-yellow" onclick="startGame()" style="display:none;">Начать партию</button>
+    <div id="waitText" style="opacity:0.7; font-size:14px;">Ждем, пока хост запустит игру...</div>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="top-hud">
+    <div>Стол: <b id="hudCode"></b></div>
+    <div class="score-badge" onclick="toggleScore(true)">🏆 Счет: <span id="hudGames">0</span> игр</div>
+  </div>
+
+  <div class="opponents-row" id="opponentsArea"></div>
+
+  <div class="center-zone">
+    <div class="deck-zone" id="deckArea"></div>
+    <div class="table-cards" id="tableArea"></div>
+    <div class="bito-zone" id="bitoArea"></div>
+  </div>
+
+  <div class="my-hand-wrap" id="myHand"></div>
+
+  <div class="bottom-bar">
+    <button id="actionBtn" class="action-btn" onclick="sendAction()" disabled>Ход</button>
+    <div class="my-profile">
+      <div class="status-pill" id="statusText">Ждем ход</div>
+      <div class="my-avatar" id="myAvatar">Я</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="scoreModal">
+  <div class="panel">
+    <h2 id="modalTitle" style="margin-top:0; color:#F1C40F;">Таблица счета</h2>
+    <table class="score-table">
+      <thead><tr><th>Игрок</th><th style="text-align:right;">Дурак (раз)</th></tr></thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+    <div id="drawsInfo" style="margin-bottom: 15px; font-weight: bold; color: #2ecc71;"></div>
+    <button id="nextRoundBtn" class="btn btn-yellow" onclick="startGame()" style="display:none;">Сыграть еще</button>
+    <button id="closeModalBtn" class="btn btn-blue" onclick="toggleScore(false)">Закрыть</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  let currentCode = '';
+  let currentAction = '';
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function createRoom() {
+    const name = document.getElementById('nameInput').value.trim() || 'Игрок';
+    socket.emit('createRoom', name);
+  }
+
+  function joinRoom() {
+    const name = document.getElementById('nameInput').value.trim() || 'Игрок';
+    const code = document.getElementById('codeInput').value.trim();
+    socket.emit('joinRoom', { code, name });
+  }
+
+  function addBot() { socket.emit('addBot', currentCode); }
+
+  socket.on('errorMsg', alert);
+
+  socket.on('roomJoined', ({ code, isHost }) => {
+    currentCode = code;
+    document.getElementById('roomCodeDisplay').innerText = code;
+    document.getElementById('hudCode').innerText = code;
+    if (isHost) {
+      document.getElementById('addBotBtn').style.display = 'block';
+      document.getElementById('startBtn').style.display = 'block';
+      document.getElementById('waitText').style.display = 'none';
+    }
+    showScreen('lobby');
+  });
+
+  socket.on('updateLobby', (players) => {
+    document.getElementById('playersList').innerHTML = players.map(p => `<div>👤 ${p.name}</div>`).join('');
+  });
+
+  function startGame() {
+    document.getElementById('scoreModal').classList.remove('show');
+    socket.emit('startGame', currentCode);
+  }
+
+  function toggleScore(show) {
+    document.getElementById('modalTitle').innerText = 'Общий счет стола';
+    document.getElementById('nextRoundBtn').style.display = 'none';
+    document.getElementById('closeModalBtn').style.display = 'block';
+    document.getElementById('scoreModal').classList.toggle('show', show);
+  }
+
+  function renderCard(c, extraClass = '', clickAttr = '') {
+    const isRed = c.suit === '♥' || c.suit === '♦';
+    return `
+      <div class="card ${isRed ? 'red' : ''} ${extraClass}" ${clickAttr}>
+        <div class="card-corner">${c.rank}<span>${c.suit}</span></div>
+        <div class="card-center">${c.suit}</div>
+      </div>`;
+  }
+
+  socket.on('gameState', (state) => {
+    showScreen('game');
+    document.getElementById('hudGames').innerText = state.gamesPlayed;
+
+    const opps = state.players.filter(p => !p.isMe);
+    document.getElementById('opponentsArea').innerHTML = opps.map(o => {
+      const fanCount = Math.min(o.count, 6);
+      const fanHtml = Array(fanCount).fill('<div class="mini-card"></div>').join('');
+      return `
+        <div class="opp-box">
+          <div class="avatar ${o.isDef ? 'defending' : ''}">${o.name.replace('🤖 ', '')}</div>
+          <div class="opp-cards-badge">${o.count}</div>
+          <div class="opp-name">${o.name}</div>
+          <div class="mini-fan">${fanHtml}</div>
+        </div>`;
+    }).join('');
+
+    const isRedTrump = state.trump.suit === '♥' || state.trump.suit === '♦';
+    if (state.deckCount > 0) {
+      document.getElementById('deckArea').innerHTML = `
+        <div class="deck-back"><div class="deck-count">${state.deckCount}</div></div>
+        ${renderCard(state.trump, 'trump-card')}
+      `;
+    } else {
+      document.getElementById('deckArea').innerHTML = `
+        <div class="trump-suit-only" style="color:${isRedTrump ? '#ff7675' : '#dfe6e9'}">${state.trump.suit}</div>
+      `;
+    }
+
+    const bitoVisuals = Math.min(Math.floor(state.bitoCount / 2), 4);
+    document.getElementById('bitoArea').innerHTML = Array(bitoVisuals).fill(0).map((_, i) => 
+      `<div class="bito-card" style="top:${i * 6}px; transform:rotate(${-10 + i * 5}deg)"></div>`
+    ).join('');
+
+    // Карты на столе с золотой рамкой, если их можно забрать обратно
+    document.getElementById('tableArea').innerHTML = state.table.map((p, idx) => {
+      const canUndoAtk = p.attackerId === state.myId && !p.defend && state.status === 'playing';
+      const canUndoDef = p.defenderId === state.myId && p.defend && state.status === 'playing';
+      
+      const atkHtml = renderCard(p.attack, canUndoAtk ? 'can-undo' : '', canUndoAtk ? `onclick="takeBack(${idx}, 'attack')"` : '');
+      const defHtml = p.defend ? renderCard(p.defend, 'defend-card ' + (canUndoDef ? 'can-undo' : ''), canUndoDef ? `onclick="takeBack(${idx}, 'defend')"` : '') : '';
+      
+      return `<div class="pair">${atkHtml}${defHtml}</div>`;
+    }).join('');
+
+    const isDef = state.myIdx === state.defenderIdx;
+    const me = state.players.at(state.myIdx);
+    const myAv = document.getElementById('myAvatar');
+    myAv.innerText = me.name;
+    myAv.classList.toggle('defending', isDef);
+
+    const status = document.getElementById('statusText');
+    const btn = document.getElementById('actionBtn');
+    btn.disabled = true;
+    btn.className = 'action-btn';
+    btn.innerText = 'Ждем';
+
+    if (state.status === 'playing') {
+      status.innerText = isDef ? 'Отбивайся или переводи' : 'Твой ход / подкидывай';
+      if (state.table.length > 0) {
+        if (isDef && state.table.some(p => !p.defend)) {
+          btn.disabled = false; btn.innerText = 'Беру'; btn.classList.add('take');
+          currentAction = 'take';
+        } else if (!isDef && state.table.every(p => p.defend)) {
+          btn.disabled = false; btn.innerText = 'Бито'; btn.classList.add('bito');
+          currentAction = 'bito';
+        }
+      }
+    }
+
+    const overlap = state.myHand.length > 7 ? -26 : -16;
+    document.getElementById('myHand').innerHTML = state.myHand.map((c, i) => 
+      `<div class="hand-card" style="margin-left:${i === 0 ? 0 : overlap}px" onclick="playCard(${i})">${renderCard(c)}</div>`
+    ).join('');
+
+    document.getElementById('scoreBody').innerHTML = state.players.map(p => 
+      `<tr><td>${p.name}</td><td style="text-align:right; font-weight:bold;">${p.loses}</td></tr>`
+    ).join('');
+    document.getElementById('drawsInfo').innerText = `Ничьих за сессию: ${state.draws}`;
+
+    if (state.status === 'finished') {
+      document.getElementById('modalTitle').innerText = state.winnerMsg;
+      document.getElementById('nextRoundBtn').style.display = state.isHost ? 'block' : 'none';
+      document.getElementById('closeModalBtn').style.display = state.isHost ? 'none' : 'block';
+      document.getElementById('scoreModal').classList.add('show');
+    }
+  });
+
+  function playCard(idx) { socket.emit('playCard', { code: currentCode, cardIdx: idx }); }
+  function takeBack(pairIdx, type) { socket.emit('takeBackCard', { code: currentCode, pairIdx, type }); }
+  function sendAction() { socket.emit('endTurn', { code: currentCode, action: currentAction }); }
+</script>
+</body>
+</html>
